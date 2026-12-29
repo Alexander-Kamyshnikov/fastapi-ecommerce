@@ -72,7 +72,7 @@ class UserCreate(BaseModel):
     email: EmailStr = Field(description="Email пользователя")
     password: str = Field(min_length=8, description="Пароль (минимум 8 символов)")
     role: str = Field(
-        default="buyer", pattern="^(buyer|seller|admin)$", description="Роль: 'buyer' или 'seller'"
+        default="buyer", pattern="^(buyer|seller)$", description="Роль: 'buyer' или 'seller'"
     )
 
 
@@ -101,7 +101,9 @@ class ReviewCreate(BaseModel):
     product_id: int = Field(..., description="ID продукта, к которому относится отзыв")
     grade: int = Field(..., ge=1, le=5, description="Оценка продукта (от 1 до 5)")
     comment: str | None = Field(
-        None, max_length=500, description="Комментарий к отзыву (до 500 символов)"
+        default=None,
+        max_length=500,
+        description="Комментарий к отзыву (до 500 символов)",
     )
 
 

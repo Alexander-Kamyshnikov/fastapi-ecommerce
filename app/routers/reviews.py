@@ -45,7 +45,9 @@ async def get_reviews(db: AsyncSession = Depends(get_async_db)) -> Sequence[Revi
     response_model=list[ReviewSchema],
     status_code=status.HTTP_200_OK,
 )
-async def get_reviews_by_product(product_id: int, db: AsyncSession = Depends(get_async_db)) -> Sequence[ReviewModel]:
+async def get_reviews_by_product(
+    product_id: int, db: AsyncSession = Depends(get_async_db)
+) -> Sequence[ReviewModel]:
     """
     Возвращает список всех активных отзывов для конкретного продукта.
     """

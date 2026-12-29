@@ -22,7 +22,7 @@ products_router = APIRouter(
 async def get_active_category(
     category_id: int, db: AsyncSession = Depends(get_async_db)
 ) -> CategoryModel:
-    """"
+    """ "
     Проверяет, существует ли категория с указанным ID и активна ли она.
     """
     stmt = select(CategoryModel).where(
@@ -93,7 +93,9 @@ async def create_product(
 @products_router.get(
     "/category/{category_id}", response_model=list[ProductSchema], status_code=status.HTTP_200_OK
 )
-async def get_products_by_category(category_id: int, db: AsyncSession = Depends(get_async_db)) -> Sequence[ProductModel]:
+async def get_products_by_category(
+    category_id: int, db: AsyncSession = Depends(get_async_db)
+) -> Sequence[ProductModel]:
     """
     Возвращает список товаров в указанной категории по её ID.
     """
@@ -177,5 +179,5 @@ async def delete_product(
         update(ProductModel).where(ProductModel.id == product_id).values(is_active=False)
     )
     await db.commit()
-    await db.refresh(product) 
+    await db.refresh(product)
     return product

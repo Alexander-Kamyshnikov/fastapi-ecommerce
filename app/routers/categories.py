@@ -31,7 +31,9 @@ async def get_all_categories(db: AsyncSession = Depends(get_async_db)) -> Sequen
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(is_admin)],
 )
-async def create_category(category: CategoryCreate, db: AsyncSession = Depends(get_async_db)) -> CategoryModel:
+async def create_category(
+    category: CategoryCreate, db: AsyncSession = Depends(get_async_db)
+) -> CategoryModel:
     """
     Создаёт новую категорию.
     """
@@ -92,9 +94,14 @@ async def update_category(
 
 
 @categories_router.delete(
-    "/{category_id}", response_model=dict[str, str], status_code=status.HTTP_200_OK, dependencies=[Depends(is_admin)]
+    "/{category_id}",
+    response_model=dict[str, str],
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(is_admin)],
 )
-async def delete_category(category_id: int, db: AsyncSession = Depends(get_async_db)) -> dict[str, str]:
+async def delete_category(
+    category_id: int, db: AsyncSession = Depends(get_async_db)
+) -> dict[str, str]:
     """
     Логически удаляет категорию по её ID, устанавливая is_active=False.
     """
