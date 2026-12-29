@@ -1,0 +1,116 @@
+from collections.abc import Sequence
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth import is_admin
+from app.db_depends import get_async_db
+from app.models.categories import Category as CategoryModel
+from app.schemas import Category as CategorySchema
+from app.schemas import CategoryCreate
+
+categories_router = APIRouter(
+    prefix="/categories",
+    tags=["categories"],
+)
+
+
+@categories_router.get("/", response_model=list[CategorySchema])
+async def get_all_categories(db: AsyncSession = Depends(get_async_db)) -> Sequence[CategoryModel]:
+    """
+    Возвращает список всех активных категорий.
+    """
+    result = await db.scalars(select(CategoryModel).where(CategoryModel.is_active.is_(True)))
+    return result.all()
+
+
+@categories_router.post(
+    "/",
+    response_model=CategorySchema,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(is_admin)],
+)
+async def create_category(category: CategoryCreate, db: AsyncSession = Depends(get_async_db)) -> CategoryModel:
+    """
+    Создаёт новую категорию.
+    """
+    # Проверка существования parent_id, если указан
+    if category.parent_id is not None:
+        stmt = select(CategoryModel).where(
+            CategoryModel.id == category.parent_id, CategoryModel.is_active.is_(True)
+        )
+        parent_result = await db.scalars(stmt)
+        parent = parent_result.first()
+        if parent is None:
+            raise HTTPException(status_code=400, detail="Parent category not found")
+
+    # Создание новой категории
+    db_category = CategoryModel(**category.model_dump())
+    db.add(db_category)
+    await db.commit()
+    return db_category
+
+
+@categories_router.put(
+    "/{category_id}", response_model=CategorySchema, dependencies=[Depends(is_admin)]
+)
+async def update_category(
+    category_id: int, category: CategoryCreate, db: AsyncSession = Depends(get_async_db)
+) -> CategoryModel:
+    """
+    Обновляет категорию по её ID.
+    """
+    # Проверка существования категории
+    stmt = select(CategoryModel).where(
+        CategoryModel.id == category_id, CategoryModel.is_active.is_(True)
+    )
+    category_result = await db.scalars(stmt)
+    db_category = category_result.first()
+    if db_category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    # Проверка существования parent_id, если указан
+    if category.parent_id is not None:
+        parent_stmt = select(CategoryModel).where(
+            CategoryModel.id == category.parent_id, CategoryModel.is_active.is_(True)
+        )
+        parent_result = await db.scalars(parent_stmt)
+        parent = parent_result.first()
+        if parent is None:
+            raise HTTPException(status_code=400, detail="Parent category not found")
+
+    # Обновление категории
+    await db.execute(
+        update(CategoryModel)
+        .where(CategoryModel.id == category_id)
+        .values(**category.model_dump(exclude_unset=True))
+    )
+    await db.commit()
+    await db.refresh(db_category)
+    return db_category
+
+
+@categories_router.delete(
+    "/{category_id}", response_model=dict[str, str], status_code=status.HTTP_200_OK, dependencies=[Depends(is_admin)]
+)
+async def delete_category(category_id: int, db: AsyncSession = Depends(get_async_db)) -> dict[str, str]:
+    """
+    Логически удаляет категорию по её ID, устанавливая is_active=False.
+    """
+    # Проверка существования активной категории
+    stmt = select(CategoryModel).where(
+        CategoryModel.id == category_id, CategoryModel.is_active.is_(True)
+    )
+    category_result = await db.scalars(stmt)
+    category = category_result.first()
+    if category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    # Логическое удаление категории (установка is_active=False)
+    await db.execute(
+        update(CategoryModel).where(CategoryModel.id == category_id).values(is_active=False)
+    )
+    await db.commit()
+
+    return {"status": "success", "message": "Category marked as inactive"}

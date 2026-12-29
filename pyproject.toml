@@ -1,0 +1,52 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["app/migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E",      # Стиль написания кода
+    "W",      # Предупреждения
+    "F",      # Потенциальные ошибки
+    "I",      # Сортировка импортов
+    "N",      # Правила именования
+    "UP",     # Современный синтаксис Python
+    "B",      # Распространённые ошибки
+    "C4",     # Оптимизация коллекций
+    "C90",    # Сложность функций
+    "SIM",    # Упрощение кода
+    "RET",    # Проверка return
+    "ASYNC",  # Асинхронный код
+]
+
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "fastapi.Security",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+explicit_package_bases = true
+exclude = ["app/migrations/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
